@@ -1,0 +1,577 @@
+#include <iostream>
+#include <math.h>
+namespace S {
+	template<typename P>
+	class iterator {
+	private:
+		P** pointer;
+		int size;
+		int i;
+	public:
+		iterator();
+		iterator(P** pointer_, int);
+		iterator(const iterator& other);
+		~iterator();
+		iterator& operator =(const iterator& other);
+		P* get() const;
+		P* begin() const;
+		P* end() const;
+		iterator& operator ++();
+		P& operator *() const;
+		P* operator->() const;
+		P* operator[](int) const;
+		bool operator ==(const iterator& other) const;
+		bool operator !=(const iterator& other) const;
+	};
+
+	template<typename P>
+	iterator<P>::iterator() {
+		pointer = nullptr;
+		size = 0;
+		i = 0;
+	}
+	template<typename P>
+	iterator<P>::iterator(P** pointer_, int ssize) {
+		pointer = new P * [ssize];
+		for (int i = 0; i < ssize; i++) {
+			pointer[i] = pointer_[i];
+		}
+		size = ssize;
+		i = 0;
+	}
+	template<typename P>
+	iterator<P>::iterator(const iterator& other) {
+		size = other.size;
+		if (other.pointer) {
+			pointer = new P * [size];
+			for (int i = 0; i < size; i++) {
+				pointer[i] = other.pointer;
+			}
+		}
+		pointer = other.pointer;
+	}
+	template<typename P>
+	iterator<P>::~iterator()
+	{
+		if (pointer) {
+			delete[] pointer;
+		}
+	}
+	template<typename P>
+	iterator<P>& iterator<P>::operator =(const iterator& other)
+	{
+		if (this != &other) {
+			if (size != other.size) {
+				delete[] pointer;
+				pointer = new P * [other.size];
+			}
+		}
+		size = other.size;
+		for (int i = 0; i < size; i++) {
+			pointer[i] = other.pointer[i];
+		}
+		return *this;
+	}
+	template<typename P>
+	P* iterator<P>::get() const {
+		return pointer[i];
+	}
+	template<typename P>
+	P* iterator<P>::begin() const
+	{
+		return *pointer;
+	}
+	template<typename P>
+	P* iterator<P>::end() const
+	{
+		return pointer[size];
+	}
+	template <typename P>
+	iterator<P>& iterator<P>::operator ++()
+	{
+		if (i + 1 == size) {
+			i = 0;
+		}
+		else {
+			i++;
+		}
+		return *this;
+	}
+	template <typename P>
+	P& iterator<P>::operator *() const {
+		return &pointer[i];
+	}
+	template<typename P>
+	P* iterator<P>::operator->() const {
+		//printf("i %d\n", i);
+		return pointer[i];
+	}
+	template<typename P>
+	P* iterator<P>::operator[](int s) const
+	{
+		return pointer[s];
+	}
+	template <typename P>
+	bool iterator<P>::operator ==(const iterator& other) const {
+		return pointer == other.pointer;
+	}
+	template <typename P>
+	bool iterator<P>::operator !=(const iterator& other) const {
+		return !(*this == other);
+	}
+
+	template <typename K, typename V>
+	class hashtable {
+	private:
+		struct one {
+			K key;
+			V value;
+			bool flag;
+		};
+		int size;
+		int realsize;
+		one** ptr;
+		float capacity;
+	public:
+		hashtable(int, float);
+		hashtable(hashtable& const);
+		int count_element() const;
+		int count_unique_elements(int) const;
+		int count_size(int);
+		void change_capacity(int);
+		int search(K) const;
+		void delet(K);
+		void add(K, V);
+		int hashh(K, int) const;
+		void printt() const;
+		hashtable& operator=(hashtable& const);
+		~hashtable();
+	};
+
+	template<typename K, typename V>
+	int hashtable<K,V>::count_size(int size) {
+		float degree;
+		degree = log(size) / log(2);
+		if (degree - (int)degree != 0) {
+			degree = degree + 1;
+		}
+		return pow(2, (int)degree);
+	}
+	template <typename K, typename V>
+	hashtable<K, V>::hashtable(int tsize, float capacity_t) {
+		//size = 2*(int)pow(2,log(tsize)/log(2));
+		size = 2*count_size(tsize);
+		capacity = capacity_t;
+		ptr = new one * [size];
+		for (int i = 0; i < size; i++) {
+			ptr[i] = nullptr;
+		}
+		realsize = 0;
+	}
+	template<typename K, typename V>
+	hashtable<K, V>::hashtable(hashtable& const w) {
+		size = w.size;
+		capacity = w.capacity;
+		ptr = new one * [size];
+		for (int i = 0; i < size; i++) {
+			if (w.ptr[i] != nullptr) {
+				ptr[i] = new one;
+				ptr[i]->key = w.ptr[i]->key;
+				ptr[i]->value = w.ptr[i]->value;
+				ptr[i]->flag = w.ptr[i]->flag;
+			}
+			else {
+				ptr[i] = nullptr;
+			}
+		}
+	}
+	template <typename K, typename V>
+	int hashtable<K, V>::hashh(K keyy, int i) const{
+		int h2;
+		int j;
+		h2 = (int)std::hash<K>()(keyy) % size  + 1;
+		j = (std::hash<K>()(keyy) + h2 * i) % size;
+		return j;
+	}
+	template <typename K, typename V>
+	int hashtable<K, V>::count_element() const {
+		//int j = 0;
+		//for (int i = 0; i < this->size; i++) {
+	//		if (this->ptr[i] != nullptr && this->ptr[i]->flag != false) {
+	//			j++;
+	//		}
+	//	}
+		//printf("j= %d, realsize= %d\n", j, realsize);
+		//realsize = j; может быть лучше перезаписывать 
+		return realsize;
+	}
+	template <typename K, typename V>
+	int hashtable<K, V>::count_unique_elements(int number) const {
+		int j = 0;
+		//int array_size = number;//это число заполненных элементов
+		one** a = new one * [number];
+		for (int i = 0; i < size; i++) {
+			if (this->ptr[i] != nullptr && ptr[i]->flag == false) {
+				a[j] = ptr[i];
+				j++;
+			}
+		}
+		j = 0;
+		for (int i = 0; i < number; i++) {//неуникальные помечаются через nullptr
+			if (a[i] != nullptr) {//если не nullptr значит уникальный и j++
+				j++;
+				for (int k = i + 1; k < number; k++) {
+					if (a[k] != nullptr) {
+						a[k] = (std::hash<V>()(a[i]->value) == std::hash<V>()(a[k]->value)) ? nullptr : a[k];
+					}
+				}
+			}
+		}
+		if (a) {
+			delete[] a;
+		}
+		return j;
+	}
+	template <typename K, typename V>
+	void hashtable<K, V>::change_capacity(int q) {
+		int number_elements = count_element()+q;
+		if (number_elements / (float)this->size > this->capacity) {
+			int newsize = count_size(number_elements / capacity + 1);
+			//int newsize =2*(int)pow(2, log(number_elements / capacity + 1)/log(2));
+			one** copy = new one * [size];
+			for (int i = 0; i < size; i++) {
+				copy[i] = this->ptr[i];
+			}
+			delete[] this->ptr;
+			this->ptr = new one * [newsize];
+			for (int i = 0; i < newsize; i++) {
+				if (i < this->size) {
+					ptr[i] = copy[i];
+				}
+				else {
+					ptr[i] = nullptr;
+				}
+			}
+			this->size = newsize;
+			if (copy) {
+				delete[] copy;
+			}
+		}
+	}
+	template <typename K, typename V>
+	int hashtable<K, V>::search(K key_) const {
+		iterator<one> q(ptr, size);
+		int k=0;
+		int repeat = hashh(key_, 0);
+		for (int i = 0; i < size; i++) {
+			k = hashh(key_, i);
+			if (i > 0 && k == repeat) {//чтобы избежать повторов
+				break;
+			}
+			if( q[k] != nullptr && q[k]->key==key_){
+				return k;
+			}
+			//++q;
+		}
+		return -1;
+	}
+	template<typename K, typename V>
+	void hashtable<K, V>::delet(K key_) {
+		int i = search(key_);
+		if (i != -1 && realsize>0) {
+		//if(i != -1){
+			realsize--;
+			ptr[i]->flag = true;
+		}
+	}
+	template <typename K, typename V>
+	void hashtable<K, V>::add(K kkey, V vvalue) {
+		iterator<one> q(this->ptr, size);
+		int k;
+		k= search(kkey);//условие совпадение ключей уже выполнено причем элемент ранее мог быть удален
+			if (k != -1) {
+				ptr[k]->value = vvalue;
+				if (ptr[k]->flag == true) {
+					realsize++;
+				}
+				ptr[k]->flag = false;//заполнен
+			}
+			else {
+				realsize++;
+				for (int i = 0; i < size; i++) {
+					k = hashh(kkey, i);
+					if (q[k] == nullptr) {
+						change_capacity(1);
+						ptr[k] = new one;
+						ptr[k]->key = kkey;
+						ptr[k]->value = vvalue;
+						ptr[k]->flag = false;
+						//printt();
+						break;
+					}
+					if (q[k] != nullptr && q[k]->flag == true) {
+						ptr[k]->key = kkey;
+						ptr[k]->value = vvalue;
+						ptr[k]->flag = false;
+						break;
+					}
+					
+				}
+			}
+	}
+	template<typename K, typename V>
+	void hashtable<K, V>::printt() const {
+		for (int i = 0; i < this->size; i++) {
+			if (this->ptr[i] != nullptr) {
+				std::cout << this->ptr[i]->key << ' ';
+				std::cout << this->ptr[i]->value << '\n';
+			}
+		}
+	}
+	template<typename K, typename V>
+	hashtable<K, V>& hashtable<K, V>::operator=(hashtable& const w) {
+		if (this != &w) {
+			if (ptr) {
+				for (int i = 0; i < size; i++) {
+					if (ptr[i] != nullptr) {
+						delete ptr[i];
+					}
+				}
+				delete[] ptr;
+			}
+			size = w.size;
+			capacity = w.capacity;
+			ptr = new one * [size];
+			for (int i = 0; i < size; i++) {
+				ptr[i] = w.ptr[i];
+			}
+		}
+		return this;
+	}
+	template<typename K, typename V>
+	hashtable<K, V>::~hashtable() {
+		if (ptr) {
+			for (int i = 0; i < size; i++) {
+				if (ptr[i]) {
+					delete ptr[i];
+				}
+			}
+			delete[] ptr;
+		}
+
+	}
+
+}
+
+using namespace S;
+
+void input_function(int size, char* type_name, float capacity) {
+	switch (type_name[0]) {
+	case 'S': {
+		switch (type_name[1]) {
+		case 'I': {
+			hashtable<std::string, int> q(size, capacity);
+			std::string key;
+			int value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					std::cin >> key;
+					scanf_s("%d", &value);
+					q.add(key, value);
+				}
+				else {
+					std::cin >> key;
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		case 'D': {
+			hashtable<std::string, double> q(size, capacity);
+			std::string key;
+			double value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					std::cin >> key;
+					scanf_s("%lf", &value);
+					q.add(key, value);
+				}
+				else {
+					std::cin >> key;
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		case 'S': {
+			hashtable<std::string, std::string> q(size, capacity);
+			std::string key;
+			std::string value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					std::cin >> key;
+					std::cin >> value;
+					q.add(key, value);
+				}
+				else {
+					std::cin >> key;
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		}
+	}
+			break;
+	case 'I': {
+		switch (type_name[1]) {
+		case 'S': {
+			hashtable<int, std::string> q(size, capacity);
+			std::string value;
+			int key;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%d", &key);
+					std::cin >> value;
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%d", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		case'D': {
+			hashtable<int, double> q(size, capacity);
+			int key;
+			double value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%d", &key);
+					scanf_s("%lf", &value);
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%d", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+			   break;
+		case 'I': {
+			hashtable<int, int> q(size, capacity);
+			int key;
+			int value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%d", &key);
+					scanf_s("%d", &value);
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%d", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		}
+	}
+			break;
+	case 'D': {
+		switch (type_name[1]) {
+		case 'S': {
+			hashtable<double, std::string> q(size, capacity);
+			double key;
+			std::string value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%lf", &key);
+					std::cin >> value;
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%lf", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+				break;
+		case'I': {
+			hashtable<double, int> q(size, capacity);
+			double key;
+			int value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%lf", &key);
+					scanf_s("%d", &value);
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%lf", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+			   break;
+		case'D': {
+			hashtable<double, double> q(size, capacity);
+			double key;
+			double value;
+			for (int i = 0; i < size; i++) {
+				std::cin >> type_name[2];
+				if (type_name[2] == 'A') {
+					scanf_s("%lf", &key);
+					scanf_s("%lf", &value);
+					q.add(key, value);
+				}
+				else {
+					scanf_s("%lf", &key);
+					q.delet(key);
+				}
+			}
+			int number = q.count_element();
+			printf("%d %d\n", number, q.count_unique_elements(number));
+		}
+			   break;
+		}
+	}
+			break;
+	}
+}
+int main() {
+	//freopen("input.txt", "r", stdin);
+	//freopen("output.txt", "w", stdout);
+	int size;
+	char* type_name = new char[5];
+	std::cin >> type_name[0];
+	std::cin >> type_name[1];
+	scanf_s("%d", &size);
+	input_function(size, type_name, 1);
+	delete[] type_name;
+}
